@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # 1. Main Platform Backend (B.Tech Case Study Requirement)
+  vetcare-app:
+    build:
+      context: ../vetcare-app
+      dockerfile: Dockerfile
+    container_name: vetcare_core_app
+    restart: always
+    environment:
+      - DATABASE_URL=mysql://vet_admin:AdminPass123!@db:3306/vetcare_db
+      - REGION=us-east-1
+      - NODE_ENV=production
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    networks:
+      - vetcare-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+
+  # 2. Operational Records & Analytics DB (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: vetcare_mysql_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: vetcare_db
+      MYSQL_USER: vet_admin
+      MYSQL_PASSWORD: AdminPass123!
+      MYSQL_ROOT_PASSWORD: RootPass456!
+    volumes:
+      - vetcare-db-data:/var/lib/mysql
+    networks:
+      - vetcare-network
+
+  # 3. Real-time Monitoring & Metrics (Prometheus)
+  monitoring:
+    image: prom/prometheus
+    container_name: vetcare_monitoring
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - vetcare-network
+
+networks:
+  vetcare-network:
+    driver: bridge
+
+volumes:
+  vetcare-db-data:
